@@ -132,6 +132,11 @@ function download(url: string, to: string, redirect = 0): Promise<string> {
         file.close(() => resolve(download(redirection, to, redirect + 1)));
         return;
       }
+      // A connection reset mid-body is emitted on the response, not the request.
+      res.on("error", (err) => {
+        file.destroy();
+        fs.unlink(to, () => reject(err));
+      });
       res.pipe(file);
     });
 
